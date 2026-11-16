@@ -15,6 +15,8 @@ def clean_text(text):
     # Reduce excessive blank lines
     text = re.sub(r"\n{3,}", "\n\n", text)
 
+    text = text.replace("\x00", "")
+
     return text.strip()
 def split_text_into_chunks(text, chunk_size=1500, overlap=200):
 
@@ -49,6 +51,8 @@ def split_text_into_chunks(text, chunk_size=1500, overlap=200):
         start += chunk_size - overlap
 
     return chunks
+
+
 if __name__ == "__main__":
 
     sample_text = "Artificial Intelligence and Machine Learning. " * 200

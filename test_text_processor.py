@@ -83,6 +83,11 @@ class TestTextChunking(unittest.TestCase):
                 chunk_size=10,
                 overlap=10
             )
+    def test_remove_null_characters(self):
+        text = "Machine\x00 Learning"
+        result = clean_text(text)
+        self.assertEqual(result, "Machine Learning")
+        
 
 
 if __name__ == "__main__":
