@@ -34,3 +34,5 @@ __pycache__/
 
 # Local research paper
 samplePaperForProject.pdf
+
+chroma_db/
