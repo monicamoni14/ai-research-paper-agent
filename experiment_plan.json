@@ -1,0 +1,61 @@
+{
+    "objective": "The research problem addressed by the authors is to compare self-attention layers to recurrent and convolutional layers in sequence transduction models, specifically focusing on computational complexity, parallelization, and path length between long-range dependencies.",
+    "model": "Transformer",
+    "dataset": [
+        "WMT 2014 English-German",
+        "WMT 2014 English-French"
+    ],
+    "paper_reported": {
+        "architecture": [
+            "The encoder consists of 6 identical layers, each with a multi-head self-attention mechanism and a position-wise fully connected feed-forward network.",
+            "The decoder also has 6 identical layers, with the addition of a third sub-layer performing multi-head attention over the encoder output.",
+            "Self-attention in the decoder is masked to prevent attending to subsequent positions."
+        ],
+        "optimizer": "Adam with β1 = 0.9, β2 = 0.98 and ϵ = 10−9",
+        "optimizer_parameters": {},
+        "learning_rate_schedule": "",
+        "evaluation_metrics": [
+            "BLEU",
+            "PPL"
+        ]
+    },
+    "evidence": [
+        {
+            "field": "Model Architecture",
+            "value": "The encoder is composed of a stack of N = 6 identical layers.",
+            "source_section": "SECTION: Model Architecture",
+            "evidence": "The encoder is composed of a stack of N = 6 identical layers.",
+            "verified": true
+        },
+        {
+            "field": "Attention Mechanism",
+            "value": "Scaled Dot-Product Attention computes the dot products of the query with all keys, divide each by √dk, and apply a softmax function to obtain the weights on the values.",
+            "source_section": "SECTION: Model Architecture",
+            "evidence": "Scaled Dot-Product Attention computes the dot products of the query with all keys, divide each by √dk, and apply a softmax function to obtain the weights on the values.",
+            "verified": false
+        },
+        {
+            "field": "Decoder Masking",
+            "value": "We also modify the self-attention sub-layer in the decoder stack to prevent positions from attending to subsequent positions.",
+            "source_section": "SECTION: Model Architecture",
+            "evidence": "We also modify the self-attention sub-layer in the decoder stack to prevent positions from attending to subsequent positions.",
+            "verified": true
+        }
+    ],
+    "derived": {},
+    "recommended": {
+        "preprocessing_steps": [
+            "Consider applying techniques to improve the quality of the WMT 2014 datasets, such as data cleaning or augmentation, to potentially enhance model performance."
+        ],
+        "additional_experiments": [
+            "Investigate the impact of varying the number of heads in the multi-head attention layers.",
+            "Experiment with different values for the scaling factor (√dk) in the scaled dot-product attention."
+        ]
+    },
+    "experiment_steps": [
+        "Implement the Transformer model as described in the paper.",
+        "Train the model on the WMT 2014 English-German and English-French datasets.",
+        "Evaluate the model using the BLEU, PPL, and perplexity metrics.",
+        "Analyze the model's performance and compare it to other sequence transduction models."
+    ]
+}

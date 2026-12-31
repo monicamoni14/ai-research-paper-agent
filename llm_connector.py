@@ -1,6 +1,5 @@
 import requests
 
-
 OLLAMA_URL = "http://localhost:11434/api/generate"
 
 
@@ -11,18 +10,16 @@ def generate_response(prompt):
         "prompt": prompt,
         "stream": False,
         "options": {
-            "temperature": 0.2
+            "temperature": 0.2,
+            "num_ctx": 8192
         }
     }
 
     response = requests.post(
         OLLAMA_URL,
         json=payload,
-        timeout=120
+        timeout=(10, 300)
     )
-
-    if response.status_code != 200:
-       print("Ollama API Error:", response.text)
 
     response.raise_for_status()
 
