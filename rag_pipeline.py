@@ -2,25 +2,38 @@ from vector_database import search_chunks
 from llm_connector import generate_response
 
 
-def get_neighboring_chunks(collection, chunk_index, window=1):
+def get_neighboring_chunks(collection, source, chunk_index, window=1):
 
-    start_index = max(0, chunk_index - window)
-    end_index = chunk_index + window
-
-    ids = [
-        f"attention_paper_chunk_{i}"
-        for i in range(start_index, end_index + 1)
-    ]
-
+    # Retrieve documents belonging to the same research paper.
     results = collection.get(
-        ids=ids,
+        where={"source": source},
         include=["documents", "metadatas"]
     )
 
-    return results
+    neighboring_chunks = []
+
+    for document, metadata in zip(
+        results["documents"],
+        results["metadatas"]
+    ):
+
+        index = metadata["chunk_index"]
+
+        if chunk_index - window <= index <= chunk_index + window:
+            neighboring_chunks.append((index, document))
+
+    return neighboring_chunks
 
 
-def generate_rag_answer(collection, model, user_question):
+def generate_rag_answer(
+    collection,
+    model,
+    user_question,
+    source_filter=None
+):
+
+    if not isinstance(user_question, str) or not user_question.strip():
+        raise ValueError("Question cannot be empty.")
 
     # STEP 1: Generate query embedding
 
@@ -29,49 +42,61 @@ def generate_rag_answer(collection, model, user_question):
         convert_to_numpy=True
     )
 
-    # STEP 2: Retrieve top 5 relevant chunks
+    # STEP 2: Retrieve relevant chunks
 
-    results = search_chunks(
-        collection,
-        query_embedding,
-        n_results=5
-    )
+    if source_filter:
 
-    if results is None:
-        return "No research documents are available."
+        results = collection.query(
+            query_embeddings=[query_embedding.tolist()],
+            n_results=min(5, collection.count()),
+            where={"source": source_filter},
+            include=["documents", "metadatas", "distances"]
+        )
+
+    else:
+
+        results = search_chunks(
+            collection,
+            query_embedding,
+            n_results=5
+        )
+
+    if results is None or not results["documents"][0]:
+        return {
+            "answer": "No relevant research information was found.",
+            "retrieved_chunks": []
+        }
 
     retrieved_chunks = results["documents"][0]
     retrieved_metadata = results["metadatas"][0]
+    distances = results["distances"][0]
 
-    if not retrieved_chunks:
-        return "No relevant information was retrieved."
-
-    # STEP 3: Retrieve neighboring chunks for top 2 results
+    # STEP 3: Retrieve neighboring chunks
 
     all_chunks = {}
 
     for metadata in retrieved_metadata[:2]:
 
+        source = metadata["source"]
         chunk_index = metadata["chunk_index"]
 
         neighbor_results = get_neighboring_chunks(
             collection,
+            source,
             chunk_index,
             window=1
         )
 
-        for document, neighbor_metadata in zip(
-            neighbor_results["documents"],
-            neighbor_results["metadatas"]
-        ):
+        for index, document in neighbor_results:
 
-            index = neighbor_metadata["chunk_index"]
+            all_chunks[(source, index)] = document
 
-            all_chunks[index] = document
+    # STEP 4: Sort retrieved chunks
 
-    # STEP 4: Sort chunks in original order
-
-    sorted_chunks = sorted(all_chunks.items())
+    sorted_chunks = sorted(
+        all_chunks.items(),
+        key=lambda item: (item[0][0], item[0][1])
+    )
 
     # STEP 5: Limit context size
 
@@ -80,34 +105,26 @@ def generate_rag_answer(collection, model, user_question):
     context_parts = []
     current_length = 0
 
-    for index, document in sorted_chunks:
+    for (source, index), document in sorted_chunks:
 
-        if current_length + len(document) > MAX_CONTEXT_CHARS:
+        remaining = MAX_CONTEXT_CHARS - current_length
+
+        if remaining <= 0:
             break
 
-        context_parts.append(document)
-        current_length += len(document)
+        selected_document = document[:remaining]
+
+        context_parts.append(
+            f"Source: {source}\n"
+            f"Chunk Index: {index}\n"
+            f"{selected_document}"
+        )
+
+        current_length += len(selected_document)
 
     context = "\n\n".join(context_parts)
 
-    # STEP 6: Display retrieved context
-
-    print("\n========== RETRIEVED CONTEXT ==========")
-
-    for index, document in sorted_chunks:
-        print(f"\nChunk Index: {index}")
-        print(document)
-
-    print("\nTotal context characters:", len(context))
-
-    # STEP 7: Display retrieval distances
-
-    print("\n========== RETRIEVAL DISTANCES ==========")
-
-    for distance in results["distances"][0]:
-        print(distance)
-
-    # STEP 8: Construct the LLM prompt
+    # STEP 6: Construct the LLM prompt
 
     prompt = f"""
 You are an AI research assistant.
@@ -116,13 +133,11 @@ Answer the user's question using only the research
 context provided below.
 
 Instructions:
-1. Identify all information relevant to the question.
-2. Include important technical details and numerical values.
-3. Do not invent or assume information.
-4. Distinguish regularization techniques from optimizer
-   and learning-rate settings.
-5. If information is missing, clearly state that it
-   is not available in the provided context.
+1. Include relevant technical details and numerical values.
+2. Do not invent or assume information.
+3. Distinguish optimizer settings from regularization techniques.
+4. If information is missing, clearly state that it is
+   not available in the provided context.
 
 Research Context:
 
@@ -135,8 +150,21 @@ User Question:
 Answer:
 """
 
-    # STEP 9: Generate answer using Gemma 3
+    # STEP 7: Generate answer using Gemma
 
     answer = generate_response(prompt)
 
-    return answer
+    return {
+        "answer": answer,
+        "retrieved_chunks": [
+            {
+                "source": metadata["source"],
+                "chunk_index": metadata["chunk_index"],
+                "distance": float(distance)
+            }
+            for metadata, distance in zip(
+                retrieved_metadata,
+                distances
+            )
+        ]
+    }
