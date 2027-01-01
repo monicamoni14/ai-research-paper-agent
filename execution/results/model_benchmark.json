@@ -1,0 +1,43 @@
+{
+    "model": "Transformer Encoder",
+    "device": "cpu",
+    "configuration": {
+        "batch_size": 2,
+        "sequence_length": 8,
+        "d_model": 128,
+        "num_heads": 8,
+        "num_layers": 6,
+        "d_ff": 512
+    },
+    "parameter_metrics": {
+        "total_parameters": 1189632,
+        "trainable_parameters": 1189632
+    },
+    "inference_metrics": {
+        "average_inference_time_ms": 4.065,
+        "median_inference_time_ms": 3.5556,
+        "minimum_inference_time_ms": 2.8285,
+        "maximum_inference_time_ms": 9.9211
+    },
+    "throughput_samples_per_second": 492.0,
+    "output_analysis": {
+        "input_shape": [
+            2,
+            8,
+            128
+        ],
+        "output_shape": [
+            2,
+            8,
+            128
+        ],
+        "output_mean": -0.0,
+        "output_std": 1.00024,
+        "contains_nan": false,
+        "contains_infinity": false
+    },
+    "benchmark_settings": {
+        "warmup_runs": 5,
+        "benchmark_runs": 30
+    }
+}
