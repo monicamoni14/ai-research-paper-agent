@@ -1,0 +1,10 @@
+{
+    "timestamp": "2027-01-01T12:45:44.367440+00:00",
+    "success": true,
+    "return_code": 0,
+    "stdout": "Starting Transformer Encoder Test...\n\nBasic Transformer test passed!\nInput shape: torch.Size([2, 8, 128])\nOutput shape: torch.Size([2, 8, 128])\n\nAttention mask test passed!\n\nInvalid head configuration test passed!\n\nAll basic tests passed!\n",
+    "stderr": "",
+    "execution_timeout": 120,
+    "memory_limit": "2g",
+    "cpu_limit": "2"
+}

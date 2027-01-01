@@ -1,0 +1,11 @@
+{
+    "dependencies": [
+        "torch"
+    ],
+    "assumptions": [
+        "Implementation details may require assumptions where the experiment plan lacks parameters."
+    ],
+    "limitations": [
+        "Syntax and selected AST checks do not establish mathematical correctness or execution safety."
+    ]
+}
